@@ -18,7 +18,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: Front-End
+        working-directory: Frontend
 
     steps:
       - name: Checkout source code
@@ -29,10 +29,13 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-          cache-dependency-path: Front-End/package-lock.json
+          cache-dependency-path: Frontend/package-lock.json
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Check TypeScript
+        run: npx tsc --noEmit
 
       - name: Run ESLint
         run: npm run lint --if-present
