@@ -57,6 +57,19 @@ jobs:
       - name: Verify Java version
         run: java -version
 
+      - name: Generate temporary JWT test signing key
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          jwt_secret="$(openssl rand -base64 32)"
+
+          echo "::add-mask::$jwt_secret"
+
+          printf 'TEST_JWT_SECRET=%s\n' "$jwt_secret" >> "$GITHUB_ENV"
+
+          unset jwt_secret
+
       - name: Make Maven wrapper executable
         run: chmod +x mvnw
 
