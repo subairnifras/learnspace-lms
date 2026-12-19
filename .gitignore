@@ -1,0 +1,49 @@
+# ==========================================
+# LearnSpace LMS - Repository Git Ignore
+# ==========================================
+
+# Environment Variables and Secrets
+.env
+.env.*
+!.env.example
+
+# Local Application Configuration
+application-local.properties
+application-local.yml
+application-local.yaml
+
+# Private Keys and Keystores
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+
+# Logs
+*.log
+logs/
+
+# Temporary Files
+*.tmp
+*.bak
+*.swp
+*.swo
+
+# Operating System Files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# IDE Configuration
+.idea/
+*.iml
+
+# Backend Build Output
+/Backend/target/
+
+# Frontend Dependencies and Build Output
+/Frontend/node_modules/
+/Frontend/dist/
+/Frontend/dist-ssr/
+/Frontend/coverage/
