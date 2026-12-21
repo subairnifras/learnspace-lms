@@ -11,6 +11,9 @@ import com.learnspace.lms.enums.RoleName;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 
 import java.util.List;
 import java.util.UUID;
@@ -35,7 +38,9 @@ class EnrollmentRepositoryIntegrationTest
     @Autowired
     private EnrollmentRepository enrollmentRepository;
 
+    // =========================================================
     // Test fixture helpers
+    // =========================================================
 
     private User createUser(RoleName roleName) {
 
@@ -84,6 +89,10 @@ class EnrollmentRepositoryIntegrationTest
                 new Enrollment(student, course)
         );
     }
+
+    // =========================================================
+    // Existing integration tests: IT027 - IT036
+    // =========================================================
 
     // IT027
     @Test
@@ -619,5 +628,404 @@ class EnrollmentRepositoryIntegrationTest
         assertTrue(
                 courseRepository.existsById(courseId)
         );
+    }
+
+    // =========================================================
+    // Phase 8: EnrollmentRepository integration tests
+    // CM14 - CM15
+    // =========================================================
+
+    // CM14
+    @Test
+    void shouldPaginateEligibleStudentEnrollments() {
+
+        User student = createUser(RoleName.STUDENT);
+        User otherStudent = createUser(RoleName.STUDENT);
+        User instructor = createUser(RoleName.INSTRUCTOR);
+
+        Course first = createCourse(instructor);
+        Course second = createCourse(instructor);
+        Course third = createCourse(instructor);
+
+        Enrollment active = createEnrollment(
+                student,
+                first
+        );
+
+        Enrollment completed = createEnrollment(
+                student,
+                second
+        );
+
+        completed.complete();
+
+        enrollmentRepository.saveAndFlush(completed);
+
+        Enrollment cancelled = createEnrollment(
+                student,
+                third
+        );
+
+        cancelled.cancel();
+
+        enrollmentRepository.saveAndFlush(cancelled);
+
+        createEnrollment(otherStudent, first);
+
+        Long studentId = student.getId();
+        Long activeId = active.getId();
+        Long completedId = completed.getId();
+
+        List<EnrollmentStatus> eligibleStatuses = List.of(
+                EnrollmentStatus.ACTIVE,
+                EnrollmentStatus.COMPLETED
+        );
+
+        flushAndClear();
+
+        Page<Enrollment> firstPage = enrollmentRepository
+                .findAllByStudent_IdAndStatusIn(
+                        studentId,
+                        eligibleStatuses,
+                        PageRequest.of(
+                                0,
+                                1,
+                                Sort.by("id").ascending()
+                        )
+                );
+
+        Page<Enrollment> secondPage = enrollmentRepository
+                .findAllByStudent_IdAndStatusIn(
+                        studentId,
+                        eligibleStatuses,
+                        PageRequest.of(
+                                1,
+                                1,
+                                Sort.by("id").ascending()
+                        )
+                );
+
+        assertEquals(
+                2L,
+                firstPage.getTotalElements()
+        );
+
+        assertEquals(
+                2,
+                firstPage.getTotalPages()
+        );
+
+        assertEquals(
+                1,
+                firstPage.getNumberOfElements()
+        );
+
+        assertEquals(
+                1,
+                secondPage.getNumberOfElements()
+        );
+
+        assertEquals(
+                activeId,
+                firstPage.getContent().getFirst().getId()
+        );
+
+        assertEquals(
+                completedId,
+                secondPage.getContent().getFirst().getId()
+        );
+
+        assertEquals(
+                EnrollmentStatus.ACTIVE,
+                firstPage.getContent().getFirst().getStatus()
+        );
+
+        assertEquals(
+                EnrollmentStatus.COMPLETED,
+                secondPage.getContent().getFirst().getStatus()
+        );
+
+        assertTrue(firstPage.hasNext());
+
+        assertTrue(secondPage.isLast());
+    }
+
+    // CM15
+    @Test
+    void shouldSearchAndPaginateEligibleStudentEnrollments() {
+
+        User student = createUser(RoleName.STUDENT);
+        User otherStudent = createUser(RoleName.STUDENT);
+        User instructor = createUser(RoleName.INSTRUCTOR);
+
+        String keyword = "Java-" + UUID.randomUUID();
+
+        Course first = createCourse(instructor);
+
+        first.setTitle(keyword + " Advanced");
+
+        courseRepository.saveAndFlush(first);
+
+        Course second = createCourse(instructor);
+
+        second.setTitle(keyword + " Basics");
+
+        courseRepository.saveAndFlush(second);
+
+        Course third = createCourse(instructor);
+
+        third.setTitle(keyword + " Cancelled");
+
+        courseRepository.saveAndFlush(third);
+
+        Course unrelated = createCourse(instructor);
+
+        unrelated.setTitle("Unrelated Course");
+
+        courseRepository.saveAndFlush(unrelated);
+
+        Course otherCourse = createCourse(instructor);
+
+        otherCourse.setTitle(keyword + " Other Student");
+
+        courseRepository.saveAndFlush(otherCourse);
+
+        Enrollment active = createEnrollment(
+                student,
+                first
+        );
+
+        Enrollment completed = createEnrollment(
+                student,
+                second
+        );
+
+        completed.complete();
+
+        enrollmentRepository.saveAndFlush(completed);
+
+        Enrollment cancelled = createEnrollment(
+                student,
+                third
+        );
+
+        cancelled.cancel();
+
+        enrollmentRepository.saveAndFlush(cancelled);
+
+        createEnrollment(student, unrelated);
+
+        createEnrollment(otherStudent, otherCourse);
+
+        Long studentId = student.getId();
+        Long activeId = active.getId();
+        Long completedId = completed.getId();
+
+        List<EnrollmentStatus> eligibleStatuses = List.of(
+                EnrollmentStatus.ACTIVE,
+                EnrollmentStatus.COMPLETED
+        );
+
+        String search = keyword.toUpperCase(
+                java.util.Locale.ROOT
+        );
+
+        flushAndClear();
+
+        Page<Enrollment> firstPage = enrollmentRepository
+                .findAllByStudent_IdAndStatusInAndCourse_TitleContainingIgnoreCase(
+                        studentId,
+                        eligibleStatuses,
+                        search,
+                        PageRequest.of(
+                                0,
+                                1,
+                                Sort.by("course.title").ascending()
+                        )
+                );
+
+        Page<Enrollment> secondPage = enrollmentRepository
+                .findAllByStudent_IdAndStatusInAndCourse_TitleContainingIgnoreCase(
+                        studentId,
+                        eligibleStatuses,
+                        search,
+                        PageRequest.of(
+                                1,
+                                1,
+                                Sort.by("course.title").ascending()
+                        )
+                );
+
+        assertEquals(
+                2L,
+                firstPage.getTotalElements()
+        );
+
+        assertEquals(
+                2,
+                firstPage.getTotalPages()
+        );
+
+        assertEquals(
+                activeId,
+                firstPage.getContent().getFirst().getId()
+        );
+
+        assertEquals(
+                completedId,
+                secondPage.getContent().getFirst().getId()
+        );
+
+        assertTrue(firstPage.hasNext());
+
+        assertTrue(secondPage.isLast());
+
+        Page<Enrollment> noResults = enrollmentRepository
+                .findAllByStudent_IdAndStatusInAndCourse_TitleContainingIgnoreCase(
+                        studentId,
+                        eligibleStatuses,
+                        "UNKNOWN-" + UUID.randomUUID(),
+                        PageRequest.of(0, 20)
+                );
+
+        assertTrue(noResults.isEmpty());
+
+        assertEquals(
+                0L,
+                noResults.getTotalElements()
+        );
+    }
+
+
+    // CM19
+    @Test
+    void shouldFilterEligibleEnrollmentsByCourseStatus() {
+        User student = createUser(RoleName.STUDENT);
+        User otherStudent = createUser(RoleName.STUDENT);
+        User instructor = createUser(RoleName.INSTRUCTOR);
+
+        Course published = createCourse(instructor);
+        Course archived = createCourse(instructor);
+        Course draft = createCourse(instructor);
+        Course cancelledCourse = createCourse(instructor);
+
+        Enrollment active = createEnrollment(student, published);
+        Enrollment completed = createEnrollment(student, archived);
+        completed.complete();
+        enrollmentRepository.saveAndFlush(completed);
+        createEnrollment(student, draft);
+        Enrollment cancelled = createEnrollment(student, cancelledCourse);
+        cancelled.cancel();
+        enrollmentRepository.saveAndFlush(cancelled);
+        createEnrollment(otherStudent, published);
+
+        archived.setStatus(CourseStatus.ARCHIVED);
+        draft.setStatus(CourseStatus.DRAFT);
+        courseRepository.saveAndFlush(archived);
+        courseRepository.saveAndFlush(draft);
+
+        Long studentId = student.getId();
+        Long activeId = active.getId();
+        Long completedId = completed.getId();
+        List<EnrollmentStatus> enrollmentStatuses = List.of(
+                EnrollmentStatus.ACTIVE, EnrollmentStatus.COMPLETED);
+        List<CourseStatus> courseStatuses = List.of(
+                CourseStatus.PUBLISHED, CourseStatus.ARCHIVED);
+        flushAndClear();
+
+        Page<Enrollment> first = enrollmentRepository
+                .findAllByStudent_IdAndStatusInAndCourse_StatusIn(
+                        studentId, enrollmentStatuses, courseStatuses,
+                        PageRequest.of(0, 1, Sort.by("id").ascending()));
+        Page<Enrollment> second = enrollmentRepository
+                .findAllByStudent_IdAndStatusInAndCourse_StatusIn(
+                        studentId, enrollmentStatuses, courseStatuses,
+                        PageRequest.of(1, 1, Sort.by("id").ascending()));
+
+        assertEquals(2L, first.getTotalElements());
+        assertEquals(2, first.getTotalPages());
+        assertEquals(1, first.getNumberOfElements());
+        assertEquals(1, second.getNumberOfElements());
+        assertEquals(activeId, first.getContent().getFirst().getId());
+        assertEquals(completedId, second.getContent().getFirst().getId());
+        assertEquals(CourseStatus.PUBLISHED,
+                first.getContent().getFirst().getCourse().getStatus());
+        assertEquals(CourseStatus.ARCHIVED,
+                second.getContent().getFirst().getCourse().getStatus());
+        assertTrue(first.hasNext());
+        assertTrue(second.isLast());
+    }
+
+    // CM20
+    @Test
+    void shouldSearchEligibleEnrollmentsByCourseStatusAndTitle() {
+        User student = createUser(RoleName.STUDENT);
+        User otherStudent = createUser(RoleName.STUDENT);
+        User instructor = createUser(RoleName.INSTRUCTOR);
+        String keyword = "Filtering-" + UUID.randomUUID();
+
+        Course published = createCourse(instructor);
+        published.setTitle(keyword + " Basics");
+        Course archived = createCourse(instructor);
+        archived.setTitle(keyword + " Advanced");
+        Course draft = createCourse(instructor);
+        draft.setTitle(keyword + " Draft");
+        Course cancelledCourse = createCourse(instructor);
+        cancelledCourse.setTitle(keyword + " Cancelled");
+        Course unrelated = createCourse(instructor);
+        Course otherCourse = createCourse(instructor);
+        otherCourse.setTitle(keyword + " Other Student");
+        courseRepository.flush();
+
+        Enrollment active = createEnrollment(student, published);
+        Enrollment completed = createEnrollment(student, archived);
+        completed.complete();
+        enrollmentRepository.saveAndFlush(completed);
+        createEnrollment(student, draft);
+        Enrollment cancelled = createEnrollment(student, cancelledCourse);
+        cancelled.cancel();
+        enrollmentRepository.saveAndFlush(cancelled);
+        createEnrollment(student, unrelated);
+        createEnrollment(otherStudent, otherCourse);
+
+        archived.setStatus(CourseStatus.ARCHIVED);
+        draft.setStatus(CourseStatus.DRAFT);
+        courseRepository.saveAndFlush(archived);
+        courseRepository.saveAndFlush(draft);
+
+        Long studentId = student.getId();
+        Long activeId = active.getId();
+        Long completedId = completed.getId();
+        List<EnrollmentStatus> enrollmentStatuses = List.of(
+                EnrollmentStatus.ACTIVE, EnrollmentStatus.COMPLETED);
+        List<CourseStatus> courseStatuses = List.of(
+                CourseStatus.PUBLISHED, CourseStatus.ARCHIVED);
+        String search = keyword.toUpperCase(java.util.Locale.ROOT);
+        flushAndClear();
+
+        Page<Enrollment> first = enrollmentRepository
+                .findAllByStudent_IdAndStatusInAndCourse_StatusInAndCourse_TitleContainingIgnoreCase(
+                        studentId, enrollmentStatuses, courseStatuses, search,
+                        PageRequest.of(0, 1, Sort.by("course.title").ascending()));
+        Page<Enrollment> second = enrollmentRepository
+                .findAllByStudent_IdAndStatusInAndCourse_StatusInAndCourse_TitleContainingIgnoreCase(
+                        studentId, enrollmentStatuses, courseStatuses, search,
+                        PageRequest.of(1, 1, Sort.by("course.title").ascending()));
+
+        assertEquals(2L, first.getTotalElements());
+        assertEquals(2, first.getTotalPages());
+        assertEquals(1, first.getNumberOfElements());
+        assertEquals(1, second.getNumberOfElements());
+        assertEquals(completedId, first.getContent().getFirst().getId());
+        assertEquals(activeId, second.getContent().getFirst().getId());
+        assertTrue(first.hasNext());
+        assertTrue(second.isLast());
+
+        Page<Enrollment> empty = enrollmentRepository
+                .findAllByStudent_IdAndStatusInAndCourse_StatusInAndCourse_TitleContainingIgnoreCase(
+                        studentId, enrollmentStatuses, courseStatuses,
+                        "UNKNOWN-" + UUID.randomUUID(), PageRequest.of(0, 20));
+        assertTrue(empty.isEmpty());
+        assertEquals(0L, empty.getTotalElements());
     }
 }

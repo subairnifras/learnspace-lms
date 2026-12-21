@@ -26,6 +26,13 @@ import java.util.List;
 @EnableWebSecurity
 public class SecurityConfig {
 
+    private static final String COURSES = "/api/v1/courses";
+    private static final String COURSE = COURSES + "/{courseId}";
+    private static final String MODULES = COURSE + "/modules";
+    private static final String MODULE = MODULES + "/{moduleId}";
+    private static final String LESSONS = MODULE + "/lessons";
+    private static final String LESSON = LESSONS + "/{lessonId}";
+
     private final String allowedOrigins;
 
     public SecurityConfig(
@@ -100,6 +107,18 @@ public class SecurityConfig {
                                 HttpMethod.GET,
                                 "/api/v1/auth/me"
                         ).authenticated()
+
+                        // Literal listings must precede the course identifier pattern.
+                        .requestMatchers(HttpMethod.GET, COURSES + "/my").hasRole("INSTRUCTOR")
+                        .requestMatchers(HttpMethod.GET, COURSES + "/enrolled").hasRole("STUDENT")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/admin/courses").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, COURSES, COURSE, MODULES, MODULE, LESSONS, LESSON)
+                            .hasAnyRole("ADMIN", "INSTRUCTOR", "STUDENT")
+                        .requestMatchers(HttpMethod.POST, COURSES, COURSE + "/publish",
+                                COURSE + "/archive", MODULES, LESSONS,
+                                LESSON + "/publish", LESSON + "/unpublish").hasRole("INSTRUCTOR")
+                        .requestMatchers(HttpMethod.PATCH, COURSE, MODULE, LESSON).hasRole("INSTRUCTOR")
+                        .requestMatchers(HttpMethod.DELETE, COURSE, MODULE, LESSON).hasRole("INSTRUCTOR")
 
                         // Deny endpoints without explicit authorization.
                         .anyRequest().denyAll()

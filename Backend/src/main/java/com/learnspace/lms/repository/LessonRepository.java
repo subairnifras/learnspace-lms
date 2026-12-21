@@ -46,4 +46,25 @@ public interface LessonRepository extends JpaRepository<Lesson, Long> {
     long countByCourse_Id(Long courseId);
 
     long countByCourse_IdAndPublishedTrue(Long courseId);
+
+    // Duplicate sort order validation during updates
+    boolean existsByModule_IdAndSortOrderAndIdNot(
+            Long moduleId,
+            int sortOrder,
+            Long lessonId
+    );
+
+    // Scoped lesson lookup
+    Optional<Lesson> findByIdAndModule_IdAndCourse_Id(
+            Long lessonId,
+            Long moduleId,
+            Long courseId
+    );
+
+    // Scoped published lesson lookup
+    Optional<Lesson> findByIdAndModule_IdAndCourse_IdAndPublishedTrue(
+            Long lessonId,
+            Long moduleId,
+            Long courseId
+    );
 }

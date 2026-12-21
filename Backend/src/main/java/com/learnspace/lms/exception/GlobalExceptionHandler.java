@@ -1,4 +1,4 @@
-    package com.learnspace.lms.exception;
+package com.learnspace.lms.exception;
 
 import com.learnspace.lms.dto.error.ApiErrorResponse;
 import com.learnspace.lms.dto.error.FieldValidationError;
@@ -75,6 +75,43 @@ public class GlobalExceptionHandler {
                 "Request validation failed",
                 request,
                 fieldErrors
+        );
+    }
+
+    // ==========================================
+    // 400 - MANUALLY VALIDATED REQUEST DTO
+    // ==========================================
+
+    @ExceptionHandler(RequestValidationException.class)
+    public ResponseEntity<ApiErrorResponse> handleRequestValidation(
+            RequestValidationException exception,
+            HttpServletRequest request
+    ) {
+
+        return buildResponse(
+                HttpStatus.BAD_REQUEST,
+                "VALIDATION_ERROR",
+                "Request validation failed",
+                request,
+                exception.getFieldErrors()
+        );
+    }
+
+    // ==========================================
+    // 400 - INVALID STRICT JSON REQUEST
+    // ==========================================
+
+    @ExceptionHandler(InvalidRequestException.class)
+    public ResponseEntity<ApiErrorResponse> handleInvalidRequest(
+            InvalidRequestException exception,
+            HttpServletRequest request
+    ) {
+
+        return buildResponse(
+                HttpStatus.BAD_REQUEST,
+                "INVALID_REQUEST",
+                "The request body is missing or invalid",
+                request
         );
     }
 
@@ -213,7 +250,7 @@ public class GlobalExceptionHandler {
     }
 
     // ==========================================
-    // 409 - DUPLICATE EMAIL
+    // 409 - CONFLICT
     // ==========================================
 
     @ExceptionHandler(DuplicateEmailException.class)
@@ -226,6 +263,45 @@ public class GlobalExceptionHandler {
                 HttpStatus.CONFLICT,
                 "DUPLICATE_EMAIL",
                 "An account with this email already exists",
+                request
+        );
+    }
+
+    @ExceptionHandler(DuplicateCourseCodeException.class)
+    public ResponseEntity<ApiErrorResponse> handleDuplicateCourseCode(
+            DuplicateCourseCodeException exception,
+            HttpServletRequest request
+    ) {
+        return buildResponse(
+                HttpStatus.CONFLICT,
+                "DUPLICATE_COURSE_CODE",
+                exception.getMessage(),
+                request
+        );
+    }
+
+    @ExceptionHandler(ResourceConflictException.class)
+    public ResponseEntity<ApiErrorResponse> handleResourceConflict(
+            ResourceConflictException exception,
+            HttpServletRequest request
+    ) {
+        return buildResponse(
+                HttpStatus.CONFLICT,
+                "RESOURCE_CONFLICT",
+                exception.getMessage(),
+                request
+        );
+    }
+
+    @ExceptionHandler(InvalidResourceStateException.class)
+    public ResponseEntity<ApiErrorResponse> handleInvalidResourceState(
+            InvalidResourceStateException exception,
+            HttpServletRequest request
+    ) {
+        return buildResponse(
+                HttpStatus.CONFLICT,
+                "INVALID_RESOURCE_STATE",
+                exception.getMessage(),
                 request
         );
     }

@@ -58,6 +58,8 @@ public interface LessonProgressRepository
             Long courseId
     );
 
+    boolean existsByLesson_Id(Long lessonId);
+
     long countByLesson_IdAndCompletedTrue(
             Long lessonId
     );
