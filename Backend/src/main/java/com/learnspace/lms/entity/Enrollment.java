@@ -4,6 +4,7 @@ import com.learnspace.lms.enums.EnrollmentStatus;
 import jakarta.persistence.*;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Objects;
 
 @Entity
@@ -65,14 +66,15 @@ public class Enrollment {
                 course, "Course is required"
         );
 
-        this.enrolledAt = Instant.now();
+        // Match PostgreSQL timestamp precision before the first response is mapped.
+        this.enrolledAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
     }
 
     @PrePersist
     protected void onCreate() {
 
         if (enrolledAt == null) {
-            enrolledAt = Instant.now();
+            enrolledAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
         }
     }
 

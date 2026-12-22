@@ -125,7 +125,7 @@ public class CourseAccessService {
         return user;
     }
 
-    private CustomUserDetails currentUser() {
+    CustomUserDetails currentUser() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || !auth.isAuthenticated()
                 || !(auth.getPrincipal() instanceof CustomUserDetails user)
