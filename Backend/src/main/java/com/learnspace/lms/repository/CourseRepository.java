@@ -9,6 +9,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -24,6 +26,12 @@ public interface CourseRepository extends JpaRepository<Course, Long> {
             FOR UPDATE
             """, nativeQuery = true)
     Optional<Course> lockOwnedCourse(@Param("id") long id, @Param("owner") long owner);
+
+    // Enrollment writers lock the parent before checking state or locking a student row.
+    // Return every state so the caller can apply visibility and lifecycle rules under lock.
+    @Transactional(propagation = Propagation.MANDATORY)
+    @Query(value = "SELECT c.* FROM courses c WHERE c.id = :id FOR UPDATE", nativeQuery = true)
+    Optional<Course> lockForEnrollment(@Param("id") long id);
 
     @Query(value = """
             SELECT EXISTS (SELECT 1 FROM modules WHERE course_id = :id)

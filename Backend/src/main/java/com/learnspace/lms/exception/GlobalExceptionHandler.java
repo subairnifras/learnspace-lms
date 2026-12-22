@@ -280,6 +280,19 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(DuplicateEnrollmentException.class)
+    public ResponseEntity<ApiErrorResponse> handleDuplicateEnrollment(
+            DuplicateEnrollmentException exception,
+            HttpServletRequest request
+    ) {
+        return buildResponse(
+                HttpStatus.CONFLICT,
+                "DUPLICATE_ENROLLMENT",
+                exception.getMessage(),
+                request
+        );
+    }
+
     @ExceptionHandler(ResourceConflictException.class)
     public ResponseEntity<ApiErrorResponse> handleResourceConflict(
             ResourceConflictException exception,

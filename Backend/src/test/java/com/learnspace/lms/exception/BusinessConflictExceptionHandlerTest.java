@@ -28,6 +28,16 @@ class BusinessConflictExceptionHandlerTest {
     }
 
     @Test
+    void mapsDuplicateEnrollmentToConflict() throws Exception {
+        assertConflict(
+                new DuplicateEnrollmentException(),
+                new DuplicateEnrollmentException(cause),
+                "DUPLICATE_ENROLLMENT",
+                "An enrollment already exists for this course"
+        );
+    }
+
+    @Test
     void mapsResourceConflictToConflict() throws Exception {
         assertConflict(
                 new ResourceConflictException(),

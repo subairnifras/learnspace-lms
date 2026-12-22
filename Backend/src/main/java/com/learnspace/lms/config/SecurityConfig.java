@@ -28,6 +28,8 @@ public class SecurityConfig {
 
     private static final String COURSES = "/api/v1/courses";
     private static final String COURSE = COURSES + "/{courseId}";
+    private static final String ENROLLMENTS = "/api/v1/enrollments";
+    private static final String ENROLLMENT = ENROLLMENTS + "/{enrollmentId}";
     private static final String MODULES = COURSE + "/modules";
     private static final String MODULE = MODULES + "/{moduleId}";
     private static final String LESSONS = MODULE + "/lessons";
@@ -108,6 +110,16 @@ public class SecurityConfig {
                                 "/api/v1/auth/me"
                         ).authenticated()
 
+                        .requestMatchers(HttpMethod.GET, ENROLLMENTS + "/my", COURSE + "/enrollment")
+                                .hasRole("STUDENT")
+                        .requestMatchers(HttpMethod.GET, ENROLLMENT)
+                                .hasAnyRole("STUDENT", "INSTRUCTOR", "ADMIN")
+                        .requestMatchers(HttpMethod.GET, COURSE + "/enrollments")
+                                .hasAnyRole("INSTRUCTOR", "ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/admin/enrollments").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, COURSE + "/enroll", ENROLLMENT + "/cancel",
+                                ENROLLMENT + "/reactivate").hasRole("STUDENT")
+
                         // Literal listings must precede the course identifier pattern.
                         .requestMatchers(HttpMethod.GET, COURSES + "/my").hasRole("INSTRUCTOR")
                         .requestMatchers(HttpMethod.GET, COURSES + "/enrolled").hasRole("STUDENT")
@@ -183,7 +195,7 @@ public class SecurityConfig {
         );
 
         configuration.setExposedHeaders(
-                List.of("Authorization")
+                List.of("Authorization", "Location")
         );
 
         configuration.setAllowCredentials(false);
