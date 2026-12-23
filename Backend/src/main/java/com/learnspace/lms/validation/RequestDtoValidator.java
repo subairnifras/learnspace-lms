@@ -120,6 +120,12 @@ public final class RequestDtoValidator {
 
             case "descriptionValid" -> "description";
 
+            case "instructionsValid" -> "instructions";
+
+            case "dueAtValid" -> "dueAt";
+
+            case "maxMarksValid" -> "maxMarks";
+
             case "thumbnailUrlValid" -> "thumbnailUrl";
 
             case "contentValid" -> "content";
@@ -159,6 +165,12 @@ public final class RequestDtoValidator {
 
                 case "titleValid" ->
                         "Title is invalid";
+
+                case "dueAtValid" ->
+                        "Deadline is required with at most microsecond precision";
+
+                case "maxMarksValid" ->
+                        "Maximum marks must be between 0.01 and 99999.99 with at most two decimal places";
 
                 case "descriptionValid" ->
                         "Description exceeds the allowed length";

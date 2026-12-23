@@ -28,6 +28,8 @@ public class SecurityConfig {
 
     private static final String COURSES = "/api/v1/courses";
     private static final String COURSE = COURSES + "/{courseId}";
+    private static final String ASSIGNMENTS = COURSE + "/assignments";
+    private static final String ASSIGNMENT = ASSIGNMENTS + "/{assignmentId}";
     private static final String COURSE_PROGRESS = COURSE + "/progress";
     private static final String LESSON_PROGRESS = "/api/v1/lessons/{lessonId}/progress";
     private static final String ENROLLMENTS = "/api/v1/enrollments";
@@ -111,6 +113,16 @@ public class SecurityConfig {
                                 HttpMethod.GET,
                                 "/api/v1/auth/me"
                         ).authenticated()
+
+                        .requestMatchers(HttpMethod.GET, ASSIGNMENTS, ASSIGNMENT)
+                                .hasAnyRole("STUDENT", "INSTRUCTOR", "ADMIN")
+                        .requestMatchers(HttpMethod.POST, ASSIGNMENTS, ASSIGNMENT + "/publish",
+                                ASSIGNMENT + "/unpublish").hasRole("INSTRUCTOR")
+                        .requestMatchers(HttpMethod.PATCH, ASSIGNMENT).hasRole("INSTRUCTOR")
+                        .requestMatchers(HttpMethod.DELETE, ASSIGNMENT).hasRole("INSTRUCTOR")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/assignments/my", "/api/v1/assignments/upcoming")
+                                .hasRole("STUDENT")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/admin/assignments").hasRole("ADMIN")
 
                         .requestMatchers(HttpMethod.POST, LESSON_PROGRESS + "/access").hasRole("STUDENT")
                         .requestMatchers(HttpMethod.PUT, LESSON_PROGRESS + "/complete",

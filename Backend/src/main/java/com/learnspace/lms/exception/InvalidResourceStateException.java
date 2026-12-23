@@ -1,7 +1,7 @@
 package com.learnspace.lms.exception;
 
 public sealed class InvalidResourceStateException extends RuntimeException
-        permits ReadOnlyProgressException {
+        permits ReadOnlyProgressException, InvalidAssignmentStateException {
 
     private static final long serialVersionUID = 1L;
 
