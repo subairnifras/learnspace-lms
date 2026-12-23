@@ -11,6 +11,9 @@ import java.util.Optional;
 public interface SubmissionRepository
         extends JpaRepository<Submission, Long> {
 
+    // Include historical and ungraded work regardless of current enrollment status.
+    boolean existsByAssignment_Id(Long assignmentId);
+
     Optional<Submission> findByAssignment_IdAndStudent_Id(
             Long assignmentId,
             Long studentId

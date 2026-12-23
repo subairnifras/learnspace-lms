@@ -1,6 +1,7 @@
 package com.learnspace.lms.exception;
 
-public final class ResourceConflictException extends RuntimeException {
+public sealed class ResourceConflictException extends RuntimeException
+        permits AssignmentDependencyConflictException {
 
     private static final long serialVersionUID = 1L;
 

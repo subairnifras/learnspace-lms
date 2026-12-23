@@ -104,19 +104,13 @@ public class Assignment {
 
     public void setTitle(String title) {
 
-        if (title == null || title.isBlank()) {
+        String normalized = AssignmentTitle.normalize(title);
+        if (!AssignmentTitle.valid(normalized)) {
             throw new IllegalArgumentException(
-                    "Assignment title is required"
+                    "Assignment title must contain 1 to 255 characters without control characters"
             );
         }
-
-        if (title.trim().length() > 255) {
-            throw new IllegalArgumentException(
-                    "Assignment title cannot exceed 255 characters"
-            );
-        }
-
-        this.title = title.trim();
+        this.title = normalized;
     }
 
     public String getDescription() {
