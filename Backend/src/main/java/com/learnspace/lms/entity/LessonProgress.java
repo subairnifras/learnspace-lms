@@ -3,6 +3,7 @@ package com.learnspace.lms.entity;
 import jakarta.persistence.*;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Objects;
 
 @Entity
@@ -71,20 +72,24 @@ public class LessonProgress {
                 lesson.getCourse(), "Lesson course is required"
         );
 
-        this.lastAccessedAt = Instant.now();
+        this.lastAccessedAt = currentTimestamp();
+    }
+
+    private static Instant currentTimestamp() {
+        return Instant.now().truncatedTo(ChronoUnit.MICROS);
     }
 
     @PrePersist
     protected void onCreate() {
 
         if (lastAccessedAt == null) {
-            lastAccessedAt = Instant.now();
+            lastAccessedAt = currentTimestamp();
         }
     }
 
     public void markCompleted() {
 
-        Instant now = Instant.now();
+        Instant now = currentTimestamp();
 
         if (!completed) {
             this.completed = true;
@@ -98,12 +103,12 @@ public class LessonProgress {
 
         this.completed = false;
         this.completedAt = null;
-        this.lastAccessedAt = Instant.now();
+        this.lastAccessedAt = currentTimestamp();
     }
 
     public void recordAccess() {
 
-        this.lastAccessedAt = Instant.now();
+        this.lastAccessedAt = currentTimestamp();
     }
 
     public Long getId() {
