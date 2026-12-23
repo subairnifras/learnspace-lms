@@ -22,6 +22,16 @@ import java.util.Optional;
 public interface EnrollmentRepository
         extends JpaRepository<Enrollment, Long> {
 
+    // After the course lock. Serializes first visits even before a progress row exists.
+    @Transactional(propagation = Propagation.MANDATORY)
+    @Query(value = """
+            SELECT e.* FROM enrollments e
+            WHERE e.student_id = :studentId AND e.course_id = :courseId
+            FOR UPDATE
+            """, nativeQuery = true)
+    Optional<Enrollment> lockForProgress(@Param("studentId") long studentId,
+                                         @Param("courseId") long courseId);
+
     // Resolve the parent without caching an enrollment entity before taking the locks.
     @Query("""
             select e.course.id from Enrollment e

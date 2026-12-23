@@ -27,6 +27,11 @@ public interface CourseRepository extends JpaRepository<Course, Long> {
             """, nativeQuery = true)
     Optional<Course> lockOwnedCourse(@Param("id") long id, @Param("owner") long owner);
 
+    // Shared across students, incompatible with curriculum and archival FOR UPDATE locks.
+    @Transactional(propagation = Propagation.MANDATORY)
+    @Query(value = "SELECT c.* FROM courses c WHERE c.id = :id FOR SHARE", nativeQuery = true)
+    Optional<Course> lockForProgress(@Param("id") long id);
+
     // Enrollment writers lock the parent before checking state or locking a student row.
     // Return every state so the caller can apply visibility and lifecycle rules under lock.
     @Transactional(propagation = Propagation.MANDATORY)
